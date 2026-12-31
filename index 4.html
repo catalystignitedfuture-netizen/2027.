@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A little something</title>
+<meta name="claude:search" content="A New Year 2027 card with a rose bouquet made of tiny characters. Count down to midnight, tap the sky for fireworks and open small wishes.">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+  html,body{height:100%}
+  body{margin:0;background:radial-gradient(circle at 50% 35%,#4a1230,#12050f 70%) fixed #12050f;color:#f6ecdf;font-family:Gaegu,"Comic Sans MS",cursive;text-align:center;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  main{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  h1{font-size:1.7rem;margin:0 20px}
+  #clock{font-size:2.3rem;color:#f7cf7a;font-variant-numeric:tabular-nums}
+  #bunch{width:min(92vw,360px,40vh);aspect-ratio:3/4;filter:drop-shadow(0 0 18px #f0609066)}
+  p{font-size:1.15rem;margin:0 32px;min-height:2.6em;max-width:20em}
+  button{font:700 1.15rem Gaegu,"Comic Sans MS",cursive;background:#f4a3a8;color:#151b36;border:0;border-radius:99px;padding:10px 22px;cursor:pointer}
+  button:focus-visible{outline:3px solid #f7cf7a;outline-offset:3px}
+  small{font-size:1rem;opacity:.7}
+.petal{position:fixed;top:-20px;width:11px;height:15px;border-radius:80% 0 80% 0;background:#e8588c;opacity:.6;pointer-events:none;animation:fall linear infinite}@keyframes fall{to{transform:translate(60px,110vh) rotate(400deg)}}@media(prefers-reduced-motion:reduce){.petal{display:none}}
+#gate{position:fixed;inset:0;z-index:5;width:100%;border-radius:0;background:radial-gradient(circle,#4a1230,#12050f 70%);color:#f6ecdf;font-size:1.7rem;line-height:2;transition:opacity 1s}
+#gate.gone{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<button id="gate">someone made you something<br>🌹<br>tap to open</button>
+<main>
+  <h1 id="title"></h1>
+  <div id="clock"></div>
+  <canvas id="bunch" role="img" aria-label="Pink roses made of tiny characters"></canvas>
+  <p id="wish" aria-live="polite">you get a few wishes for 2027. no pressure.</p>
+  <button id="btn">open a wish</button>
+  <small>psst, tap the sky</small>
+</main>
+<script>
+// ✏️ CHANGE THIS
+const HER_NAME = "you";
+const WISHES = [
+  "may 2027 be gentle with you",
+  "may you get the things you quietly wish for",
+  "may you have more days that make you smile for no reason",
+  "may you always know how special you are",
+  "and selfishly, i hope i get to be part of your 2027 :)"
+];
+
+const $ = id => document.getElementById(id);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const named = HER_NAME !== "you";
+const COLORS = ["#f4a3a8", "#f7cf7a", "#bfa8ee", "#8fbf9f", "#f6ecdf"];
+
+// bouquet: paint shaded roses off screen, then redraw them in tiny characters
+const b = $("bunch"), x = b.getContext("2d");
+b.width = 1080; b.height = 1440;
+const o = document.createElement("canvas"); o.width = 360; o.height = 480;
+const g = o.getContext("2d", {willReadFrequently:true});
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function blob(cx, cy, rx, ry, rot, dark, light, rim) {
+  const f = g.createLinearGradient(cx, cy + ry, cx, cy - ry);
+  f.addColorStop(0, dark); f.addColorStop(1, light);
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, 7);
+  g.fillStyle = f; g.fill();
+  if (rim) { g.strokeStyle = rim; g.lineWidth = 2.5; g.stroke(); }
+}
+function rose(cx, cy, r) {
+  // outer petals to the tight centre
+  [[5,1,.62],[5,.76,.54],[4,.54,.44],[3,.36,.34]].forEach(([n, d, s], k) => {
+    const turn = rnd() * 6;
+    for (let j = 0; j < n; j++) {
+      const a = turn + j * 6.283 / n;
+      blob(cx + Math.cos(a)*r*d*.48, cy + Math.sin(a)*r*d*.36 - k*r*.07, r*s, r*s*.72, a + 1.57,
+        "#6d0f35", ["#e8588c","#f06a9b","#f57ca8","#fb8db5"][k], "#ffc2d8");
+    }
+  });
+  for (let k = 0; k < 4; k++) {
+    g.beginPath(); g.ellipse(cx, cy - r*.3, r*(.24 - k*.05), r*(.17 - k*.035), 0, k*1.7, k*1.7 + 4.4);
+    g.strokeStyle = k % 2 ? "#ffc2d8" : "#7d1340"; g.lineWidth = 3; g.stroke();
+  }
+}
+// stems, leaves, wrapping paper
+g.strokeStyle = "#3f7a58"; g.lineWidth = 5;
+[[100,170],[180,110],[260,170],[125,110],[235,110],[180,200]].forEach(([px, py]) => { g.beginPath(); g.moveTo(180, 345); g.quadraticCurveTo(180, 260, px, py); g.stroke(); });
+for (let k = 0; k < 46; k++) {
+  const a = k / 46 * 6.283;
+  blob(180 + Math.cos(a)*(105 + rnd()*30), 170 + Math.sin(a)*(80 + rnd()*30), 19, 9, a, "#12402c", "#4f9a70");
+}
+const paper = g.createLinearGradient(90, 0, 270, 0);
+["#8d7f86","#fff4ee","#b9a9b0","#fbeae6","#8d7f86"].forEach((c, k) => paper.addColorStop(k / 4, c));
+g.fillStyle = paper;
+g.fill(new Path2D("M70 215Q130 275 180 250Q230 275 290 215L198 345L228 450Q180 470 132 450L162 345Z"));
+// back roses first
+[[125,112,48],[235,112,48],[180,92,46],[85,178,50],[275,178,50],[180,155,62],[128,218,48],[232,218,48]].forEach(a => rose(...a));
+// ribbon bow
+[[-1,0],[1,0]].forEach(([d]) => {
+  blob(180 + d*33, 338, 34, 15, d*-.25, "#b98a9c", "#fff6f8", "#fff");
+  blob(180 + d*33, 338, 15, 5, d*-.25, "#4a2638", "#6d3a52");
+  g.strokeStyle = "#f4dbe4"; g.lineWidth = 11; g.beginPath(); g.moveTo(180, 345); g.quadraticCurveTo(180 + d*12, 385, 180 + d*42, 420); g.stroke();
+});
+blob(180, 342, 12, 12, 0, "#c99aac", "#fff");
+
+const px = g.getImageData(0, 0, 360, 480).data;
+const word = "2027♡";
+const dots = [];
+let i = 0;
+for (let y = 2; y < 480; y += 4)
+  for (let cx = 2; cx < 360; cx += 4) {
+    const p = (y * 360 + cx) * 4;
+    if (px[p+3] > 120) dots.push([cx, y, `rgb(${px[p]},${px[p+1]},${px[p+2]})`, word[i++ % word.length]]);
+  }
+dots.sort((a, c) => c[1] - a[1]);
+x.scale(3, 3);
+x.font = "bold 6px monospace";
+x.textAlign = "center";
+x.textBaseline = "middle";
+let shown = 0;
+function grow() {
+  const end = still ? dots.length : Math.min(shown + 70, dots.length);
+  for (; shown < end; shown++) {
+    const [cx, y, color, ch] = dots[shown];
+    x.fillStyle = color;
+    x.globalAlpha = .45; x.fillRect(cx - 2, y - 2, 4, 4);
+    x.globalAlpha = 1; x.fillText(ch, cx, y);
+  }
+  if (shown < dots.length) requestAnimationFrame(grow);
+}
+$("gate").onclick = () => { $("gate").classList.add("gone"); $("gate").disabled = true; grow(); setTimeout(heart, 2200); };
+
+// fireworks
+const sky = $("sky"), s = sky.getContext("2d");
+let sparks = [], running = false;
+function size() { sky.width = sky.clientWidth; sky.height = sky.clientHeight; }
+addEventListener("resize", size); size();
+function burst(bx, by) {
+  const color = COLORS[Math.random() * COLORS.length | 0];
+  for (let k = 0; k < (still ? 14 : 44); k++) {
+    const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 3.5;
+    sparks.push({x:bx, y:by, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:1, color, ch:"✦•♡"[k % 3]});
+  }
+  if (!running) { running = true; tick(); }
+}
+function heart() {
+  for (let k = 0; k < 70; k++) {
+    const t = k / 70 * 6.283;
+    sparks.push({x:sky.width/2, y:sky.height*.3, vx:16*Math.sin(t)**3*.14, vy:-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.14, g:.004, life:1.3, color:"#ff8fb8", ch:"♡"});
+  }
+  if (!running) { running = true; tick(); }
+}
+function tick() {
+  s.clearRect(0, 0, sky.width, sky.height);
+  sparks = sparks.filter(p => p.life > 0);
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy; p.vy += p.g ?? .035; p.vx *= .985; p.life -= .014;
+    s.globalAlpha = Math.min(Math.max(p.life, 0), 1);
+    s.fillStyle = p.color;
+    s.font = "14px monospace";
+    s.fillText(p.ch, p.x, p.y);
+  }
+  if (sparks.length) requestAnimationFrame(tick);
+  else running = false;
+}
+const show = n => { for (let k = 0; k < n; k++) setTimeout(() => burst(sky.width * (.15 + Math.random() * .7), sky.height * (.08 + Math.random() * .4)), k * 350); };
+addEventListener("pointerdown", e => { if (e.target.id !== "btn") burst(e.clientX, e.clientY); });
+
+// wishes
+let w = 0;
+$("btn").onclick = () => {
+  $("wish").textContent = WISHES[w];
+  if (w === WISHES.length - 1) { heart(); show(6); } else show(1);
+  w = (w + 1) % WISHES.length;
+  $("btn").textContent = w ? "another one" : "start over";
+};
+
+// countdown, on her phone's own clock
+const midnight = new Date(2027, 0, 1);
+let celebrated = false;
+function count() {
+  const left = Math.ceil((midnight - new Date()) / 1000);
+  const hi = named ? ", " + HER_NAME : "";
+  if (left > 0) {
+    $("title").textContent = "almost 2027" + hi;
+    $("clock").textContent = [left / 3600, left / 60 % 60, left % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
+  } else {
+    $("title").textContent = "happy new year" + hi + "!";
+    $("clock").textContent = "2027 ✦";
+    if (!celebrated) { celebrated = true; show(12); }
+  }
+}
+for (let k = 0; k < 14; k++) { const e = document.createElement("i"); e.className = "petal"; e.style.cssText = `left:${Math.random()*100}%;animation-duration:${7+Math.random()*7}s;animation-delay:-${Math.random()*10}s`; document.body.append(e); }
+count(); setInterval(count, 1000);
+</script>
+</body>
+</html>
